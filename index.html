@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat - Estilo WhatsApp</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Socket.io cliente CDN -->
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Barra Lateral de Conversas e Utilizadores -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>Conversas</h2>
+            </div>
+            <div class="user-list-container">
+                <h3>Utilizadores Online</h3>
+                <ul id="users-list"></ul>
+            </div>
+        </aside>
+
+        <!-- Área Principal do Chat -->
+        <main class="chat-area">
+            <header class="chat-header">
+                <div class="chat-info">
+                    <h2>Chat Público (Empresa XYZ)</h2>
+                    <span id="status-online">Online</span>
+                </div>
+            </header>
+
+            <div id="chat-messages" class="chat-messages">
+                <!-- As mensagens aparecem aqui dinamicamente -->
+            </div>
+
+            <form id="chat-form" class="chat-input-area">
+                <input type="text" id="message-input" placeholder="Digite a sua mensagem..." autocomplete="off" required>
+                <button type="submit" id="send-button">
+                    <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg>
+                </button>
+            </form>
+        </main>
+    </div>
+
+    <script>
+        const socket = io();
+
+        // Pedir o nome do utilizador logo ao abrir a página
+        let username = prompt("Digite o seu nome para entrar no chat:") || "Anónimo";
+        username = username.trim();
+
+        const form = document.getElementById('chat-form');
+        const input = document.getElementById('message-input');
+        const messagesContainer = document.getElementById('chat-messages');
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (input.value) {
+                const messageData = {
+                    name: username,
+                    text: input.value,
+                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                };
+                socket.emit('chat message', messageData);
+                input.value = '';
+            }
+        });
+
+        socket.on('chat message', function(data) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message');
+            
+            // Se a mensagem for do próprio utilizador, alinha à direita (estilo WhatsApp)
+            if (data.name === username) {
+                messageDiv.classList.add('sent');
+            } else {
+                messageDiv.classList.add('received');
+            }
+
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    <span class="message-user">${data.name}</span>
+                    <p>${data.text}</p>
+                    <span class="message-time">${data.time}</span>
+                </div>
+            `;
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        });
+    </script>
+</body>
+</html>
